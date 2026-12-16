@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Reserve Room {{ room.room_number }} | Blissful Abodes{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <section class="card">
+    <h1>Reserve Room {{ room.room_number }}</h1>
+    <p class="muted">{{ room.title }} &middot; {{ room.room_type }} (Floor {{ room.floor }})</p>
+    <p>{{ room.description }}</p>
+    <p>
+      <strong>Rate:</strong> <span id="nightly-rate" data-rate="{{ room.price_per_night }}">{{ room.price_per_night|currency }}</span> / night<br>
+      <strong>Maximum Capacity:</strong> {{ room.capacity }} guest(s)<br>
+      <strong>Live Room Status:</strong>
+      <span class="badge badge-{{ room.occupancy_status|lower }}">{{ room.occupancy_status }}</span>
+    </p>
+    {% if room.amenities %}
+      <p class="muted"><strong>Amenities:</strong> {{ room.amenities|join(", ") }}</p>
+    {% endif %}
+    <div class="flash info" style="margin-top:1rem;">
+      <strong>Atomic Overbooking Protection:</strong> Submitting this form runs an AWS DynamoDB
+      <code>TransactWriteItems</code> transaction locking each night individually in
+      <code>BlissfulAbodes_RoomNights</code>. Concurrent duplicate bookings are rejected automatically.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reservation Details</h2>
+    <form method="POST" action="{{ url_for('book_room', room_id=room.room_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="book_check_in">Check-In Date</label>
+        <input id="book_check_in" type="date" name="check_in" value="{{ check_in }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="book_check_out">Check-Out Date</label>
+        <input id="book_check_out" type="date" name="check_out" value="{{ check_out }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="book_guests">Number of Guests (max {{ room.capacity }})</label>
+        <input id="book_guests" type="number" name="guests_count" min="1" max="{{ room.capacity }}" value="{{ guests_count }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="book_notes">Special Requests (optional)</label>
+        <textarea id="book_notes" name="special_requests" rows="3" maxlength="300" placeholder="Late arrival, extra pillows, quiet floor...">{{ special_requests }}</textarea>
+      </div>
+
+      <div class="stat-box" style="margin-bottom:1rem;">
+        <div class="muted">Estimated Total (authoritatively recalculated on server)</div>
+        <div id="estimate-output" style="font-size:1.35rem; font-weight:700; color:var(--primary);">--</div>
+      </div>
+
+      <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-accent">Confirm Reservation</button>
+        <a href="{{ url_for('rooms_catalog') }}" class="btn btn-outline">Back to Rooms</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const inEl = document.getElementById("book_check_in");
+    const outEl = document.getElementById("book_check_out");
+    const rateEl = document.getElementById("nightly-rate");
+    const estEl = document.getElementById("estimate-output");
+    const rate = parseFloat(rateEl.dataset.rate || "0");
+
+    function updateEstimate() {
+      if (!inEl.value || !outEl.value) {
+        estEl.textContent = "Select check-in and check-out dates";
+        return;
+      }
+      const d1 = new Date(inEl.value + "T00:00:00Z");
+      const d2 = new Date(outEl.value + "T00:00:00Z");
+      const nights = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+      if (nights <= 0 || isNaN(nights)) {
+        estEl.textContent = "Check-out must be after check-in";
+        return;
+      }
+      if (nights > 30) {
+        estEl.textContent = "Maximum 30 nights per booking";
+        return;
+      }
+      const total = (nights * rate).toFixed(2);
+      estEl.textContent = "$" + total + " (" + nights + (nights === 1 ? " night)" : " nights)");
+    }
+
+    inEl.addEventListener("change", updateEstimate);
+    outEl.addEventListener("change", updateEstimate);
+    updateEstimate();
+  })();
+</script>
+{% endblock %}

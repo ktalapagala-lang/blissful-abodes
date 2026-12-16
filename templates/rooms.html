@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Rooms &amp; Live Availability | Blissful Abodes{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Rooms &amp; Live Date Availability</h1>
+  <p class="muted">Select check-in and check-out dates to check per-night availability in <code>BlissfulAbodes_RoomNights</code>.</p>
+
+  <form method="GET" action="{{ url_for('rooms_catalog') }}" class="grid grid-4">
+    <div>
+      <label for="filter_in">Check-In</label>
+      <input id="filter_in" type="date" name="check_in" value="{{ check_in }}">
+    </div>
+    <div>
+      <label for="filter_out">Check-Out</label>
+      <input id="filter_out" type="date" name="check_out" value="{{ check_out }}">
+    </div>
+    <div>
+      <label for="filter_type">Room Type</label>
+      <select id="filter_type" name="room_type">
+        <option value="">All Types</option>
+        {% for rt in valid_room_types %}
+          <option value="{{ rt }}" {% if room_type_filter == rt %}selected{% endif %}>{{ rt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="filter_guests">Min Guests</label>
+      <input id="filter_guests" type="number" name="guests" min="1" max="10" value="{{ guests_needed }}">
+    </div>
+    <div style="grid-column: 1 / -1; display:flex; gap:0.6rem; flex-wrap:wrap;">
+      <button type="submit" class="btn btn-primary">Filter Availability</button>
+      <a href="{{ url_for('rooms_catalog') }}" class="btn btn-outline">Reset Filters</a>
+    </div>
+  </form>
+</section>
+
+{% if date_error %}
+  <div class="flash error">{{ date_error }}</div>
+{% endif %}
+{% if aws_error %}
+  <div class="flash error">{{ aws_error }}</div>
+{% endif %}
+
+{% if rooms %}
+  <div class="grid grid-3">
+    {% for room in rooms %}
+      {% set avail_info = availability_map.get(room.room_id, (True, 'Available')) %}
+      {% set can_book = avail_info[0] %}
+      {% set avail_label = avail_info[1] %}
+      <article class="card" style="margin:0; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+            <strong>Room {{ room.room_number }} ({{ room.room_type }})</strong>
+            <span class="badge badge-{{ room.occupancy_status|lower }}">{{ room.occupancy_status }}</span>
+          </div>
+          <h3 style="margin-bottom:0.3rem;">{{ room.title }}</h3>
+          <p class="muted">{{ room.description }}</p>
+          <p style="margin:0.4rem 0; font-size:0.88rem;">
+            <strong>Floor:</strong> {{ room.floor }} &middot; <strong>Max Guests:</strong> {{ room.capacity }}
+          </p>
+          {% if room.amenities %}
+            <p class="muted" style="font-size:0.84rem;">
+              Amenities: {{ room.amenities|join(", ") }}
+            </p>
+          {% endif %}
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:0.75rem; margin-top:0.75rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
+            <span style="font-size:1.15rem; font-weight:700; color:var(--primary);">
+              {{ room.price_per_night|currency }} <small class="muted" style="font-weight:400;">/ night</small>
+            </span>
+            {% if nights_count > 0 %}
+              <span class="muted">Est: {{ (room.price_per_night * nights_count)|currency }}</span>
+            {% endif %}
+          </div>
+          <p style="margin:0 0 0.6rem; font-size:0.85rem; font-weight:600; color: {% if can_book %}#166534{% else %}#991b1b{% endif %};">
+            {{ avail_label }}
+          </p>
+          {% if can_book %}
+            <a href="{{ url_for('book_room', room_id=room.room_id, check_in=check_in, check_out=check_out) }}" class="btn btn-accent" style="width:100%;">Reserve Room</a>
+          {% else %}
+            <button type="button" class="btn btn-outline" style="width:100%; opacity:0.6; cursor:not-allowed;" disabled>Unavailable</button>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <p class="muted">No rooms matched your filter criteria.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}My Bookings | Blissful Abodes{% endblock %}
+
+{% block content %}
+<section class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <h1 style="margin-bottom:0.25rem;">My Reservations</h1>
+    <p class="muted" style="margin:0;">Signed in as <strong>{{ current_user.email }}</strong> ({{ current_user.role }})</p>
+  </div>
+  <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+    {% if sns_booking_configured %}
+      <form method="POST" action="{{ url_for('subscribe_my_sns') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline btn-sm">Request SNS Email Subscription</button>
+      </form>
+    {% endif %}
+    <a href="{{ url_for('rooms_catalog') }}" class="btn btn-accent btn-sm">+ New Reservation</a>
+  </div>
+</section>
+
+{% if aws_error %}
+  <div class="flash error">{{ aws_error }}</div>
+{% endif %}
+
+<section class="card">
+  {% if bookings %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Room</th>
+            <th>Stay Dates</th>
+            <th>Guests</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Amazon SNS Notice Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td><code>{{ b.booking_id }}</code></td>
+              <td>Room {{ b.room_number }}<br><span class="muted">{{ b.room_type }}</span></td>
+              <td>{{ b.check_in_date }} &rarr; {{ b.check_out_date }}<br><span class="muted">{{ b.nights }} night(s)</span></td>
+              <td>{{ b.guests_count }}</td>
+              <td><strong>{{ b.total_amount|currency }}</strong></td>
+              <td><span class="badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+              <td style="max-width:250px; font-size:0.82rem;">{{ b.sns_notification_status }}</td>
+              <td>
+                {% if b.status == 'Confirmed' %}
+                  <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Cancel reservation {{ b.booking_id }} and release these room nights?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                  </form>
+                {% else %}
+                  <span class="muted">--</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">You do not have any reservations yet. <a href="{{ url_for('rooms_catalog') }}">Browse available rooms</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

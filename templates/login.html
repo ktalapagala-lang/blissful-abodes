@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Sign In | Blissful Abodes{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:460px; margin:1.5rem auto;">
+  <h1>Sign In</h1>
+  <p class="muted">Authenticate against centralized user and role records in Amazon DynamoDB.</p>
+  <form method="POST" action="{{ url_for('login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next_url }}">
+
+    <div class="form-group">
+      <label for="login_email">Email Address</label>
+      <input id="login_email" type="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="guest@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="login_password">Password</label>
+      <input id="login_password" type="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+  </form>
+  <p class="muted" style="margin-top:1rem; text-align:center;">
+    New guest? <a href="{{ url_for('register') }}">Create an account</a>
+  </p>
+</div>
+{% endblock %}

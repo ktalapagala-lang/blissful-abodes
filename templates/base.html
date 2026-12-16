@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Blissful Abodes | Cloud Hotel Reservations{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #1b4965;
+      --primary-dark: #123247;
+      --accent: #2a9d8f;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dce3ea;
+      --success-bg: #e6f6f2;
+      --success-text: #0f5132;
+      --error-bg: #fdecea;
+      --error-text: #842029;
+      --warn-bg: #fff6e5;
+      --warn-text: #664d03;
+      --info-bg: #e7f3fe;
+      --info-text: #084298;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .nav-wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      letter-spacing: 0.3px;
+    }
+    .brand small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: #cbd5e1;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    nav a, .nav-btn {
+      color: #eef4f8;
+      text-decoration: none;
+      padding: 0.42rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    nav a:hover, .nav-btn:hover {
+      background: rgba(255,255,255,0.14);
+    }
+    .role-pill {
+      background: rgba(42, 157, 143, 0.25);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    main {
+      flex: 1;
+      max-width: 1160px;
+      width: 100%;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .grid {
+      display: grid;
+      gap: 1.15rem;
+    }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    h1, h2, h3 { margin-top: 0; color: var(--primary-dark); }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .flash {
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      border-left: 4px solid;
+      font-size: 0.95rem;
+    }
+    .flash.success { background: var(--success-bg); color: var(--success-text); border-color: #198754; }
+    .flash.error { background: var(--error-bg); color: var(--error-text); border-color: #dc3545; }
+    .flash.warning { background: var(--warn-bg); color: var(--warn-text); border-color: #d97706; }
+    .flash.info { background: var(--info-bg); color: var(--info-text); border-color: #0d6efd; }
+    .btn {
+      display: inline-block;
+      padding: 0.55rem 1rem;
+      border-radius: 7px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #21867a; }
+    .btn-danger { background: #c0392b; color: #fff; }
+    .btn-danger:hover { background: #962d22; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-outline:hover { background: #eef4f8; }
+    .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.84rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.9rem; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.58rem 0.72rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(27,73,101,0.22);
+      border-color: var(--primary);
+    }
+    .form-group { margin-bottom: 0.95rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.22rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-available, .badge-confirmed { background: #dcfce7; color: #166534; }
+    .badge-occupied, .badge-checkedin { background: #dbeafe; color: #1e40af; }
+    .badge-cleaning, .badge-checkedout { background: #fef3c7; color: #92400e; }
+    .badge-maintenance, .badge-cancelled { background: #fee2e2; color: #991b1b; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+    }
+    .stat-val { font-size: 1.65rem; font-weight: 700; color: var(--primary); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.65rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; color: var(--primary-dark); font-weight: 600; }
+    footer {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a href="{{ url_for('index') }}" class="brand">
+        Blissful Abodes
+        <small>Cloud Hotel Booking &amp; Live Occupancy (AWS DynamoDB + SNS)</small>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('rooms_catalog') }}">Rooms &amp; Availability</a>
+        {% if current_user %}
+          <a href="{{ url_for('my_bookings') }}">My Bookings</a>
+          {% if current_user.role in ('staff', 'admin') %}
+            <a href="{{ url_for('staff_dashboard') }}">Staff Dashboard</a>
+          {% endif %}
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}">Admin Console</a>
+          {% endif %}
+          <span class="role-pill">{{ current_user.role }}</span>
+          <form method="POST" action="{{ url_for('logout') }}" style="display:inline;margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-btn">Sign Out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login') }}">Sign In</a>
+          <a href="{{ url_for('register') }}" class="btn btn-accent btn-sm">Create Account</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}" role="alert">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    Blissful Abodes &copy; {{ current_year }} &middot; Region: <strong>{{ aws_region }}</strong> &middot;
+    Powered by Flask, Amazon DynamoDB &amp; Amazon SNS
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

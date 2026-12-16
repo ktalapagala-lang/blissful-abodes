@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Create Guest Account | Blissful Abodes{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:520px; margin:1rem auto;">
+  <h1>Create Guest Account</h1>
+  <p class="muted">
+    New registrations are securely assigned the <code>guest</code> role in DynamoDB. Staff and Admin roles are managed centrally by an Administrator.
+  </p>
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="reg_name">Full Name</label>
+      <input id="reg_name" type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" required minlength="2" maxlength="80" placeholder="Alex Rivera">
+    </div>
+
+    <div class="form-group">
+      <label for="reg_email">Email Address</label>
+      <input id="reg_email" type="email" name="email" value="{{ form_data.get('email', '') }}" required autocomplete="email" placeholder="alex.rivera@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="reg_phone">Phone Number (optional)</label>
+      <input id="reg_phone" type="tel" name="phone" value="{{ form_data.get('phone', '') }}" maxlength="25" placeholder="+1-555-0100">
+    </div>
+
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label for="reg_password">Password (min 8 chars)</label>
+        <input id="reg_password" type="password" name="password" required minlength="8" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="reg_confirm">Confirm Password</label>
+        <input id="reg_confirm" type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+      </div>
+    </div>
+
+    <div class="form-group" style="display:flex; align-items:flex-start; gap:0.55rem;">
+      <input id="reg_sns" type="checkbox" name="subscribe_sns" style="width:auto; margin-top:0.25rem;" {% if sns_booking_configured %}checked{% endif %}>
+      <label for="reg_sns" style="font-weight:400; margin:0;">
+        Subscribe my email to automated booking confirmations via Amazon SNS
+        <span class="muted">(AWS will send a confirmation link; a per-email FilterPolicy protects privacy).</span>
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-accent" style="width:100%;">Create Account</button>
+  </form>
+
+  <p class="muted" style="margin-top:1rem; text-align:center;">
+    Already registered? <a href="{{ url_for('login') }}">Sign in here</a>
+  </p>
+</div>
+{% endblock %}

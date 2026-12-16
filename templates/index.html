@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Blissful Abodes | Real-Time Cloud Hotel Reservations{% endblock %}
+
+{% block content %}
+<section class="card" style="background: linear-gradient(135deg, #1b4965 0%, #2a9d8f 100%); color: #fff; border: none;">
+  <h1 style="color:#fff; margin-bottom:0.4rem;">Zero-Overbooking Hotel Reservations on AWS</h1>
+  <p style="max-width:740px; color:#eef6f9; margin-bottom:1.1rem;">
+    Blissful Abodes eliminates manual spreadsheet conflicts with atomic Amazon DynamoDB date-night locks,
+    live staff occupancy tracking, centralized role-based access control, and automated Amazon SNS notifications.
+  </p>
+  <form method="GET" action="{{ url_for('rooms_catalog') }}" class="grid grid-4" style="background:rgba(255,255,255,0.96); color:var(--text); padding:1rem; border-radius:8px;">
+    <div>
+      <label for="idx_check_in">Check-In Date</label>
+      <input id="idx_check_in" type="date" name="check_in" value="{{ default_check_in }}" required>
+    </div>
+    <div>
+      <label for="idx_check_out">Check-Out Date</label>
+      <input id="idx_check_out" type="date" name="check_out" value="{{ default_check_out }}" required>
+    </div>
+    <div>
+      <label for="idx_guests">Guests</label>
+      <select id="idx_guests" name="guests">
+        <option value="1">1 Guest</option>
+        <option value="2" selected>2 Guests</option>
+        <option value="3">3 Guests</option>
+        <option value="4">4 Guests</option>
+        <option value="6">6 Guests</option>
+      </select>
+    </div>
+    <div style="display:flex; align-items:flex-end;">
+      <button type="submit" class="btn btn-primary" style="width:100%;">Search Live Availability</button>
+    </div>
+  </form>
+</section>
+
+{% if aws_error %}
+  <div class="flash error">{{ aws_error }}</div>
+{% endif %}
+
+<section class="card">
+  <h2>Live Property Occupancy Snapshot</h2>
+  <p class="muted">Real-time room counts read directly from <code>BlissfulAbodes_Rooms</code> in Amazon DynamoDB.</p>
+  <div class="grid grid-4">
+    <div class="stat-box">
+      <div class="muted">Total Rooms</div>
+      <div class="stat-val">{{ summary.total_rooms }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Available Now</div>
+      <div class="stat-val" style="color:#166534;">{{ summary.available }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Currently Occupied</div>
+      <div class="stat-val" style="color:#1e40af;">{{ summary.occupied }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Live Occupancy Rate</div>
+      <div class="stat-val">{{ summary.occupancy_pct }}%</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+    <h2 style="margin:0;">Featured Rooms</h2>
+    <a href="{{ url_for('rooms_catalog') }}" class="btn btn-outline btn-sm">View All Rooms</a>
+  </div>
+  {% if rooms %}
+    <div class="grid grid-3">
+      {% for room in rooms %}
+        <article class="card" style="margin:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <strong>Room {{ room.room_number }} &middot; {{ room.room_type }}</strong>
+            <span class="badge badge-{{ room.occupancy_status|lower }}">{{ room.occupancy_status }}</span>
+          </div>
+          <h3 style="font-size:1.05rem; margin-bottom:0.35rem;">{{ room.title }}</h3>
+          <p class="muted" style="margin-bottom:0.6rem;">{{ room.description }}</p>
+          <p style="margin:0.35rem 0;">
+            <strong>{{ room.price_per_night|currency }}</strong> <span class="muted">/ night &middot; Up to {{ room.capacity }} guests</span>
+          </p>
+          <div style="margin-top:0.8rem;">
+            <a href="{{ url_for('book_room', room_id=room.room_id, check_in=default_check_in, check_out=default_check_out) }}" class="btn btn-accent btn-sm">Check Dates &amp; Book</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No rooms found in DynamoDB yet. An administrator can run <code>flask seed-rooms</code> or add rooms in the Admin Console.</p>
+  {% endif %}
+</section>
+{% endblock %}

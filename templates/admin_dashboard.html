@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Admin Console | Blissful Abodes{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Administrator Console — Centralized DynamoDB RBAC &amp; Inventory</h1>
+  <p class="muted">
+    Every role assignment and account activation status is stored centrally in <code>BlissfulAbodes_Users</code>
+    and re-verified on every HTTP request.
+  </p>
+  {% if aws_error %}
+    <div class="flash error">{{ aws_error }}</div>
+  {% endif %}
+  <div class="grid grid-4">
+    <div class="stat-box">
+      <div class="muted">Registered Users</div>
+      <div class="stat-val">{{ users|length }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Total Rooms</div>
+      <div class="stat-val">{{ summary.total_rooms }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Live Occupancy</div>
+      <div class="stat-val">{{ summary.occupancy_pct }}%</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">SNS Topics Configured</div>
+      <div class="stat-val" style="font-size:1rem;">
+        Booking: {{ "Yes" if sns_booking_configured else "No" }}<br>
+        Staff: {{ "Yes" if sns_staff_configured else "No" }}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-2">
+  <section class="card">
+    <h2>Create Staff / Admin / Guest User</h2>
+    <form method="POST" action="{{ url_for('admin_create_user') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="adm_user_name">Full Name</label>
+        <input id="adm_user_name" type="text" name="full_name" required minlength="2" placeholder="Jordan Lee">
+      </div>
+      <div class="form-group">
+        <label for="adm_user_email">Email</label>
+        <input id="adm_user_email" type="email" name="email" required placeholder="staff@blissfulabodes.example">
+      </div>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="adm_user_role">Role</label>
+          <select id="adm_user_role" name="role">
+            {% for role in valid_roles %}
+              <option value="{{ role }}" {% if role == 'staff' %}selected{% endif %}>{{ role }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="adm_user_pw">Initial Password (min 8)</label>
+          <input id="adm_user_pw" type="password" name="password" required minlength="8">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Create Account in DynamoDB</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Amazon SNS Topic Controls</h2>
+    <p class="muted" style="font-size:0.86rem;">
+      <strong>Guest Topic ARN:</strong> <code>{{ booking_topic_masked }}</code><br>
+      <strong>Staff Topic ARN:</strong> <code>{{ staff_topic_masked }}</code>
+    </p>
+    <form method="POST" action="{{ url_for('admin_subscribe_staff_sns') }}" class="form-group">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="sns_staff_email">Subscribe Staff Email to Operational Alerts</label>
+      <div style="display:flex; gap:0.5rem;">
+        <input id="sns_staff_email" type="email" name="staff_email" required placeholder="frontdesk@example.com">
+        <button type="submit" class="btn btn-accent">Subscribe</button>
+      </div>
+    </form>
+    <form method="POST" action="{{ url_for('admin_test_sns_alert') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline">Send Non-Sensitive SNS Test Alert</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Centralized User Role Management (<code>BlissfulAbodes_Users</code>)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Name</th>
+          <th>Current Role</th>
+          <th>Active</th>
+          <th>Updated By</th>
+          <th>Change Role / Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.email }}</strong></td>
+            <td>{{ u.full_name }}</td>
+            <td><span class="badge badge-occupied">{{ u.role }}</span></td>
+            <td>{{ "Active" if u.is_active else "Suspended" }}</td>
+            <td class="muted" style="font-size:0.8rem;">{{ u.updated_by }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin_update_user_role') }}" style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="target_email" value="{{ u.email }}">
+                <select name="role" aria-label="Role for {{ u.email }}" style="width:auto; padding:0.3rem;">
+                  {% for r in valid_roles %}
+                    <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                  {% endfor %}
+                </select>
+                <select name="is_active" aria-label="Active status for {{ u.email }}" style="width:auto; padding:0.3rem;">
+                  <option value="true" {% if u.is_active %}selected{% endif %}>Active</option>
+                  <option value="false" {% if not u.is_active %}selected{% endif %}>Suspended</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No users registered.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid grid-2">
+  <section class="card">
+    <h2>Add New Room</h2>
+    <form method="POST" action="{{ url_for('admin_create_room') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="rm_id">Room ID</label>
+          <input id="rm_id" type="text" name="room_id" required placeholder="RM-305">
+        </div>
+        <div class="form-group">
+          <label for="rm_num">Room Number</label>
+          <input id="rm_num" type="text" name="room_number" required placeholder="305">
+        </div>
+      </div>
+      <div class="grid grid-3">
+        <div class="form-group">
+          <label for="rm_floor">Floor</label>
+          <input id="rm_floor" type="number" name="floor" min="1" value="3" required>
+        </div>
+        <div class="form-group">
+          <label for="rm_type">Type</label>
+          <select id="rm_type" name="room_type">
+            {% for rt in valid_room_types %}
+              <option value="{{ rt }}">{{ rt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rm_cap">Capacity</label>
+          <input id="rm_cap" type="number" name="capacity" min="1" max="10" value="2" required>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="rm_title">Room Title</label>
+          <input id="rm_title" type="text" name="title" required placeholder="Harbor View Deluxe">
+        </div>
+        <div class="form-group">
+          <label for="rm_price">Price / Night (USD)</label>
+          <input id="rm_price" type="number" name="price_per_night" step="0.01" min="1" value="189.00" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="rm_desc">Description</label>
+        <textarea id="rm_desc" name="description" rows="2" placeholder="Calm harbor views with queen bed and workspace."></textarea>
+      </div>
+      <div class="form-group">
+        <label for="rm_amen">Amenities (comma-separated)</label>
+        <input id="rm_amen" type="text" name="amenities" placeholder="Free Wi-Fi, Queen Bed, Balcony">
+      </div>
+      <button type="submit" class="btn btn-accent">Add Room to DynamoDB</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Room Inventory</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Room</th>
+            <th>Type</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rooms %}
+            <tr>
+              <td><strong>{{ r.room_number }}</strong> ({{ r.room_id }})</td>
+              <td>{{ r.room_type }}</td>
+              <td>{{ r.price_per_night|currency }}</td>
+              <td><span class="badge badge-{{ r.occupancy_status|lower }}">{{ r.occupancy_status }}</span></td>
+              <td>
+                <form method="POST" action="{{ url_for('admin_delete_room', room_id=r.room_id) }}" onsubmit="return confirm('Delete room {{ r.room_number }}?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">No rooms in inventory.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

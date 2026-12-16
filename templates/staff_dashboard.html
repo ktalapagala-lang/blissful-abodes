@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Staff Occupancy Dashboard | Blissful Abodes{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Staff Live Occupancy &amp; Operations Dashboard</h1>
+  <p class="muted">
+    Real-time room occupancy synced via Amazon DynamoDB. High-occupancy SNS staff alerts trigger at
+    <strong>{{ high_occupancy_threshold }}%</strong> or higher.
+  </p>
+
+  {% if aws_error %}
+    <div class="flash error">{{ aws_error }}</div>
+  {% endif %}
+
+  <div class="grid grid-4">
+    <div class="stat-box">
+      <div class="muted">Total Rooms</div>
+      <div class="stat-val">{{ summary.total_rooms }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Available</div>
+      <div class="stat-val" style="color:#166534;">{{ summary.available }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Occupied ({{ summary.occupancy_pct }}%)</div>
+      <div class="stat-val" style="color:#1e40af;">{{ summary.occupied }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Cleaning / Maint.</div>
+      <div class="stat-val" style="color:#92400e;">{{ summary.cleaning }} / {{ summary.maintenance }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
+    <h2 style="margin:0;">Live Room Status Board</h2>
+    <form method="GET" action="{{ url_for('staff_dashboard') }}" style="display:flex; gap:0.5rem; align-items:center;">
+      <select name="status" aria-label="Filter rooms by occupancy status" style="width:auto;">
+        <option value="">All Room Statuses</option>
+        {% for st in valid_occupancy_statuses %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <input type="hidden" name="booking_status" value="{{ booking_filter }}">
+      <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Room</th>
+          <th>Type</th>
+          <th>Current Status</th>
+          <th>Active Booking</th>
+          <th>Last Updated</th>
+          <th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rooms %}
+          <tr>
+            <td><strong>{{ r.room_number }}</strong> <span class="muted">({{ r.room_id }})</span></td>
+            <td>{{ r.room_type }}</td>
+            <td><span class="badge badge-{{ r.occupancy_status|lower }}">{{ r.occupancy_status }}</span></td>
+            <td>{% if r.current_booking_id %}<code>{{ r.current_booking_id }}</code>{% else %}<span class="muted">None</span>{% endif %}</td>
+            <td class="muted" style="font-size:0.8rem;">{{ r.updated_at }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('staff_update_room_status', room_id=r.room_id) }}" style="display:flex; gap:0.4rem; align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="occupancy_status" aria-label="Status for room {{ r.room_number }}" style="width:auto; padding:0.3rem 0.5rem;">
+                  {% for st in valid_occupancy_statuses %}
+                    <option value="{{ st }}" {% if r.occupancy_status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No rooms found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
+    <h2 style="margin:0;">Reservations &amp; Front-Desk Check-In / Check-Out</h2>
+    <form method="GET" action="{{ url_for('staff_dashboard') }}" style="display:flex; gap:0.5rem; align-items:center;">
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      <select name="booking_status" aria-label="Filter bookings by status" style="width:auto;">
+        <option value="">All Booking Statuses</option>
+        {% for bs in valid_booking_statuses %}
+          <option value="{{ bs }}" {% if booking_filter == bs %}selected{% endif %}>{{ bs }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Check-In / Out</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+          <tr>
+            <td><code>{{ b.booking_id }}</code></td>
+            <td>{{ b.guest_name }}<br><span class="muted" style="font-size:0.8rem;">{{ b.guest_email }}</span></td>
+            <td>Room {{ b.room_number }}</td>
+            <td>{{ b.check_in_date }} &rarr; {{ b.check_out_date }}</td>
+            <td><span class="badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+            <td>
+              <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                {% if b.status == 'Confirmed' %}
+                  <form method="POST" action="{{ url_for('staff_checkin', booking_id=b.booking_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-accent btn-sm">Check In</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Cancel booking {{ b.booking_id }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="return_to" value="staff">
+                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                  </form>
+                {% elif b.status == 'CheckedIn' %}
+                  <form method="POST" action="{{ url_for('staff_checkout', booking_id=b.booking_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-primary btn-sm">Check Out</button>
+                  </form>
+                {% else %}
+                  <span class="muted">Completed</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No reservations recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
